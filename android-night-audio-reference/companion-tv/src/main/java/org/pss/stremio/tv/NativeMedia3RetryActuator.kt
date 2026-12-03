@@ -208,13 +208,13 @@ class NativeMedia3RetryActuator(
             prepared.token !in issuedTokens ||
             !budget.contains(prepared.lease)
         ) return NativeMedia3RetryOutcome.REFUSED
+        if (!consumedTokens.add(prepared.token)) {
+            return NativeMedia3RetryOutcome.ALREADY_CONSUMED
+        }
 
         val current = snapshotOrNull() ?: return NativeMedia3RetryOutcome.REFUSED
         if (!trustedSnapshot(current) || current != prepared.lease) {
             return NativeMedia3RetryOutcome.REFUSED
-        }
-        if (!consumedTokens.add(prepared.token)) {
-            return NativeMedia3RetryOutcome.ALREADY_CONSUMED
         }
         return if (executeOrFalse(prepared.plan.action)) {
             NativeMedia3RetryOutcome.APPLIED

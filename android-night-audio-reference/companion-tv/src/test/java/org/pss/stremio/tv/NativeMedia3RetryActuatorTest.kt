@@ -77,6 +77,8 @@ class NativeMedia3RetryActuatorTest {
         val prepared = actuator.prepare(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT)!!
         port.snapshot = port.snapshot.copy(loadGeneration = 2)
         assertEquals(NativeMedia3RetryOutcome.REFUSED, actuator.execute(prepared))
+        port.snapshot = snapshot()
+        assertEquals(NativeMedia3RetryOutcome.ALREADY_CONSUMED, actuator.execute(prepared))
         assertTrue(port.actions.isEmpty())
         assertNull(actuator.prepare(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT))
     }

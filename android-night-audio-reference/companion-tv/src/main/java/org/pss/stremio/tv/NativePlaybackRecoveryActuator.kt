@@ -92,13 +92,13 @@ class NativePlaybackRecoveryActuator(
         if (prepared.token !in issued) {
             return NativeRecoveryExecutionOutcome.REFUSED
         }
+        if (!consumed.add(prepared.token)) {
+            return NativeRecoveryExecutionOutcome.ALREADY_CONSUMED
+        }
 
         val current = snapshotOrNull() ?: return NativeRecoveryExecutionOutcome.REFUSED
         if (!trustedSnapshot(current) || current != prepared.lease) {
             return NativeRecoveryExecutionOutcome.REFUSED
-        }
-        if (!consumed.add(prepared.token)) {
-            return NativeRecoveryExecutionOutcome.ALREADY_CONSUMED
         }
 
         return if (executeOrFalse(prepared.plan.action)) {

@@ -124,29 +124,42 @@ class NativePlaybackRecoveryActuatorTest {
     }
 
     @Test fun finalLeaseRejectsVideoSourceOrGenerationDrift() {
-        val port = FakePort(snapshot())
-        val actuator = actuator(port)
-        val prepared = actuator.prepare(classification(), observation())!!
         for (drifted in listOf(
             snapshot(videoId = "video-2"),
             snapshot(sourceId = "source-2"),
             snapshot(generation = 2)
         )) {
+            val port = FakePort(snapshot())
+            val actuator = actuator(port)
+            val prepared = actuator.prepare(classification(), observation())!!
             port.snapshot = drifted
             assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
+            port.snapshot = snapshot()
+            assertEquals(
+                NativeRecoveryExecutionOutcome.ALREADY_CONSUMED,
+                actuator.execute(prepared)
+            )
+            assertEquals(emptyList<String>(), port.actions)
         }
-        assertEquals(emptyList<String>(), port.actions)
     }
 
     @Test fun finalLeaseRejectsWatchedOrResumeFingerprintDrift() {
-        val port = FakePort(snapshot())
-        val actuator = actuator(port)
-        val prepared = actuator.prepare(classification(), observation())!!
-        port.snapshot = snapshot(watched = "c".repeat(64))
-        assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
-        port.snapshot = snapshot(resume = "d".repeat(64))
-        assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
-        assertEquals(emptyList<String>(), port.actions)
+        for (drifted in listOf(
+            snapshot(watched = "c".repeat(64)),
+            snapshot(resume = "d".repeat(64))
+        )) {
+            val port = FakePort(snapshot())
+            val actuator = actuator(port)
+            val prepared = actuator.prepare(classification(), observation())!!
+            port.snapshot = drifted
+            assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
+            port.snapshot = snapshot()
+            assertEquals(
+                NativeRecoveryExecutionOutcome.ALREADY_CONSUMED,
+                actuator.execute(prepared)
+            )
+            assertEquals(emptyList<String>(), port.actions)
+        }
     }
 
     @Test fun transitionReleaseOrNextEpisodeStateRejects() {
@@ -162,6 +175,11 @@ class NativePlaybackRecoveryActuatorTest {
             val prepared = actuator.prepare(classification(), observation())!!
             port.snapshot = state
             assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
+            port.snapshot = snapshot()
+            assertEquals(
+                NativeRecoveryExecutionOutcome.ALREADY_CONSUMED,
+                actuator.execute(prepared)
+            )
             assertEquals(emptyList<String>(), port.actions)
         }
     }
@@ -196,6 +214,11 @@ class NativePlaybackRecoveryActuatorTest {
         val prepared = actuator.prepare(classification(), observation())!!
         port.snapshotFailure = LinkageError("incompatible host adapter")
         assertEquals(NativeRecoveryExecutionOutcome.REFUSED, actuator.execute(prepared))
+        port.snapshotFailure = null
+        assertEquals(
+            NativeRecoveryExecutionOutcome.ALREADY_CONSUMED,
+            actuator.execute(prepared)
+        )
         assertEquals(emptyList<String>(), port.actions)
     }
 
