@@ -111,7 +111,7 @@ ANDROID_TITLE_WATCHED_SCREEN_OWNERS=ROOT/'src/main/java/org/thiajay/stremiotvcom
 CANONICAL_WATCHED_ACCOUNT_ADAPTER=ROOT/'src/main/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapter.kt'
 CANONICAL_WATCHED_ACCOUNT_ADAPTER_TEST=ROOT/'src/test/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapterTest.kt'
 BUILD=ROOT/'build.gradle'
-CHECKSUM='4cc1af451748319998b2d13916df9e0145b12c8f01ce0c0339e90a7d506db46d'
+CHECKSUM='3a8f38e57b986c3fea3ef85c0410268997a6a346b5a2eb2f973d73e4b7e22ebd'
 
 manifest=ET.parse(MANIFEST).getroot()
 fail=[]
