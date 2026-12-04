@@ -191,10 +191,11 @@ if ('private fun framed(values: List<String>): String' not in bridge_text or
         (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
     fail.append('series_watched_structured_fingerprint_missing')
 if ('private fun wellFormedUtf16(value: String): Boolean' not in bridge_text or
-    '!wellFormedUtf16(s.seriesId)' not in bridge_text or
-    '!wellFormedUtf16(it.id)' not in bridge_text or
+    'wellFormedUtf16(value)' not in bridge_text or
     '!wellFormedUtf16(it.releasedAt)' not in bridge_text or
-    '!wellFormedUtf16(it)' not in bridge_text or
+    '!validStableId(s.seriesId)' not in bridge_text or
+    '!validStableId(it.id)' not in bridge_text or
+    's.storyOrder?.any { !validStableId(it) } == true' not in bridge_text or
     'malformed UTF-16 catalogue identity fails closed' not in
         (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text() or
     'malformed UTF-16 Story Order identity fails closed' not in
@@ -211,9 +212,9 @@ if ('private fun validStableId(value: String): Boolean' not in bridge_text or
         (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
     fail.append('series_watched_stable_id_control_boundary_missing')
 if ('object CanonicalWatchedBounds' not in bridge_text or
-    's.seriesId.length > CanonicalWatchedBounds.MAX_STABLE_ID_LENGTH' not in bridge_text or
+    'value.length <= CanonicalWatchedBounds.MAX_STABLE_ID_LENGTH' not in bridge_text or
     's.videos.size > CanonicalWatchedBounds.MAX_CANONICAL_EPISODES' not in bridge_text or
-    'it.id.length > CanonicalWatchedBounds.MAX_STABLE_ID_LENGTH' not in bridge_text or
+    '!validStableId(it.id)' not in bridge_text or
     'externalCanonicalPortCannotBypassAdapterMetadataBounds' not in
         (ROOT/'src/test/java/org/pss/stremio/tv/NativeTvTitleWatchedMenuTest.kt').read_text()):
     fail.append('series_watched_shared_metadata_bounds_missing')
