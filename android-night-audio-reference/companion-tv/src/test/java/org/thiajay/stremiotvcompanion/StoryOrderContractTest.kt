@@ -115,6 +115,35 @@ class StoryOrderContractTest {
         )
     }
 
+    @Test fun paddedAndControlCharacterIdsFailClosedAcrossPresentationAndContinuation() {
+        val invalidIds = listOf(" padded-id ", "bad\nidentity", "bad\u007fidentity")
+        for (invalidId in invalidIds) {
+            val malformedCanonical = canonical.mapIndexed { index, episode ->
+                if (index == 0) episode.copy(id = invalidId) else episode
+            }
+            val malformedHints = hints.copy(
+                storyOrder = hints.storyOrder!!.mapIndexed { index, id ->
+                    if (index == 0) invalidId else id
+                }
+            )
+            val canonicalResult = StoryOrderContract.resolve(malformedCanonical, malformedHints)
+            assertEquals(
+                StoryOrderFallbackReason.INVALID_CANONICAL_ID,
+                (canonicalResult as StoryOrderResolution.CanonicalFallback).reason
+            )
+            val hintResult = StoryOrderContract.resolve(canonical, malformedHints)
+            assertEquals(
+                StoryOrderFallbackReason.INVALID_ORDER_ID,
+                (hintResult as StoryOrderResolution.CanonicalFallback).reason
+            )
+            val next = StoryOrderContract.next(canonical, hints, invalidId)
+            assertEquals(
+                NoStoryOverrideReason.INVALID_HINT,
+                (next as NextStoryDecision.UseExistingContinuation).reason
+            )
+        }
+    }
+
     @Test fun malformedCanonicalStableIdsAreNeverPresentedOrResolved() {
         val malformedIds = listOf("series:\uD800", "series:\uDC00")
         for (malformedId in malformedIds) {
