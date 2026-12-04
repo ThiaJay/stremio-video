@@ -120,6 +120,32 @@ fun main() {
         collisionB,
         TvWatchedConfirmation(true, "ENTER", collisionPlan.fingerprint)
     ) == null, "delimiter collision cannot authorise stale watched action")
+    checkCase(
+        watched.prepare(
+            state.copy(seriesId = " tt123 ", readyMetaId = " tt123 "),
+            WatchedScope.Series,
+            true
+        ) == null,
+        "padded series identity fails closed"
+    )
+    checkCase(
+        watched.prepare(
+            state.copy(videos = canonical.map {
+                if (it.id == "s1e1") it.copy(id = "s1e1\nforged") else it
+            }, storyOrder = null),
+            WatchedScope.Series,
+            true
+        ) == null,
+        "control-character catalogue identity fails closed"
+    )
+    checkCase(
+        watched.prepare(
+            state.copy(storyOrder = listOf("s1e1", "s1e2", "bad\tidentity")),
+            WatchedScope.Series,
+            true
+        ) == null,
+        "control-character Story Order identity fails closed"
+    )
     val malformedCatalogueA = state.copy(
         videos = canonical + CanonicalEpisode("\uD800", 4, 1, "2025-03-01T00:00:00Z"),
         storyOrder = null
