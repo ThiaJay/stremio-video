@@ -211,3 +211,8 @@ TV, Fire TV or hardware acceptance passed. Emulator window-buffer evidence,
 physical-panel evidence and device acceptance remain separate gates.
 
 
+
+
+## Stable identity alignment — 4 December 2026
+
+Story Order, manual or autoplay continuation and title-level watched planning now share the Foundation stable-ID boundary. Series, episode and Story Order IDs must be non-empty, already trimmed, well-formed UTF-16 and free of ASCII control characters. Padded or control-bearing identities fail closed before presentation, continuation or Core watched dispatch. This is deterministic source hardening only and does not establish private-client adoption, account acceptance, Fire TV installation or device acceptance.
