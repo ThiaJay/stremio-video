@@ -80,6 +80,13 @@ object StoryOrderContract {
         return true
     }
 
+    private fun validStableId(value: String): Boolean =
+        value.isNotEmpty() &&
+            value.length <= MAX_STABLE_ID_LENGTH &&
+            value.trim() == value &&
+            wellFormedUtf16(value) &&
+            value.none { it.code in 0..0x1f || it.code == 0x7f }
+
     private fun <T> snapshotList(value: List<T>, maximum: Int): List<T>? {
         return try {
             val expectedSize = value.size
@@ -125,12 +132,7 @@ object StoryOrderContract {
         canonical: List<CanonicalEpisode>
     ): StoryOrderFallbackReason? {
         if (canonical.isEmpty()) return StoryOrderFallbackReason.EMPTY_CANONICAL
-        if (canonical.any {
-                it.id.isBlank() ||
-                    it.id.length > MAX_STABLE_ID_LENGTH ||
-                    !wellFormedUtf16(it.id)
-            }
-        ) {
+        if (canonical.any { !validStableId(it.id) }) {
             return StoryOrderFallbackReason.INVALID_CANONICAL_ID
         }
         if (canonical.any { it.season < 0 || (it.episode != null && it.episode < 0) }) {
@@ -160,10 +162,7 @@ object StoryOrderContract {
         val seen = LinkedHashSet<String>()
         val ordered = ArrayList<CanonicalEpisode>(requested.size)
         for (id in requested) {
-            if (id.isBlank() ||
-                id.length > MAX_STABLE_ID_LENGTH ||
-                !wellFormedUtf16(id)
-            ) {
+            if (!validStableId(id)) {
                 return StoryOrderResolution.CanonicalFallback(StoryOrderFallbackReason.INVALID_ORDER_ID)
             }
             if (!seen.add(id)) {
@@ -218,6 +217,11 @@ object StoryOrderContract {
         hints: StoryOrderHints?,
         currentVideoId: String
     ): NextStoryDecision {
+        if (!validStableId(currentVideoId)) {
+            return NextStoryDecision.UseExistingContinuation(
+                NoStoryOverrideReason.INVALID_HINT
+            )
+        }
         val snapshot = snapshotInputs(canonical, hints)
             ?: return NextStoryDecision.UseExistingContinuation(
                 NoStoryOverrideReason.INVALID_HINT
