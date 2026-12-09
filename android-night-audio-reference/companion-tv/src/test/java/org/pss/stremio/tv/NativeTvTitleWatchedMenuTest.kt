@@ -13,8 +13,8 @@ class NativeTvTitleWatchedMenuTest {
         CanonicalEpisode("s1e1", 1, 1, released),
         CanonicalEpisode("s1e2", 1, 2, released)
     )) = SeriesAccountSnapshot(
-        accountFingerprint = "a".repeat(64),
-        libraryItemFingerprint = "b".repeat(64),
+        accountFingerprint = "e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db",
+        libraryItemFingerprint = "eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a",
         seriesId = "series",
         readyMetaId = "series",
         metaReady = true,
@@ -312,7 +312,7 @@ class NativeTvTitleWatchedMenuTest {
         val account = Account(snapshot())
         val menu = NativeTvTitleWatchedMenu(TvWatchedCoordinator(), account)
         val selected = action(menu.present(1), WatchedScope.Season(1), true)
-        account.value = account.value!!.copy(libraryItemFingerprint = "c".repeat(64))
+        account.value = account.value!!.copy(libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
 
         assertEquals(
             NativeTvTitleWatchedOutcome.REFUSED,
@@ -329,7 +329,7 @@ class NativeTvTitleWatchedMenuTest {
         account.afterWatchedStateRead = {
             account.afterWatchedStateRead = null
             account.value = original.copy(
-                libraryItemFingerprint = "c".repeat(64),
+                libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db",
                 seriesId = "other-series",
                 readyMetaId = "other-series"
             )
@@ -492,10 +492,10 @@ class NativeTvTitleWatchedMenuTest {
         account.watchedIds.addAll(original.videos.map { it.id })
         account.resumeTimeOffset = 0L
 
-        account.value = original.copy(accountFingerprint = "c".repeat(64))
+        account.value = original.copy(accountFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertTrue(menu.present(1).isEmpty())
 
-        account.value = original.copy(libraryItemFingerprint = "d".repeat(64))
+        account.value = original.copy(libraryItemFingerprint = "d42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertTrue(menu.present(1).isEmpty())
 
         account.value = original
@@ -514,7 +514,7 @@ class NativeTvTitleWatchedMenuTest {
 
         val ids = account.value!!.videos.map { it.id }
         account.readbackOverride = CanonicalWatchedStateReadback(
-            accountFingerprint = "c".repeat(64),
+            accountFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db",
             libraryItemFingerprint = account.value!!.libraryItemFingerprint,
             seriesId = account.value!!.seriesId,
             watchedVideoIds = ids,

@@ -16,8 +16,8 @@ class SessionBoundCanonicalWatchedAccountAdapterTest {
     private val watchedIds = mutableListOf("s1e1")
 
     private fun snapshot() = SeriesAccountSnapshot(
-        accountFingerprint = "a".repeat(64),
-        libraryItemFingerprint = "b".repeat(64),
+        accountFingerprint = "e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db",
+        libraryItemFingerprint = "eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a",
         seriesId = "series",
         readyMetaId = "series",
         metaReady = true,
@@ -74,7 +74,7 @@ class SessionBoundCanonicalWatchedAccountAdapterTest {
             dispatchedExpectations.add(expected)
             dispatchedEpochs.add(expected.sessionEpoch)
             if (mutateSnapshotOnDispatch) {
-                value = value.copy(libraryItemFingerprint = "c".repeat(64))
+                value = value.copy(libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
             }
             if (mutateWatchedOnDispatch && "s1e2" !in watchedIds) watchedIds.add("s1e2")
             if (mutateResumeOnDispatch) resumeTimeOffset += 1L
@@ -243,7 +243,7 @@ class SessionBoundCanonicalWatchedAccountAdapterTest {
         assertNull(adapter.currentWatchedState())
         assertNotNull(adapter.currentSnapshot())
 
-        host.value = host.value.copy(libraryItemFingerprint = "c".repeat(64))
+        host.value = host.value.copy(libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertNull(adapter.currentWatchedState())
 
         assertNotNull(adapter.currentSnapshot())
@@ -271,7 +271,7 @@ class SessionBoundCanonicalWatchedAccountAdapterTest {
         val original = host.value
         assertNotNull(adapter.currentSnapshot())
 
-        host.value = original.copy(libraryItemFingerprint = "c".repeat(64))
+        host.value = original.copy(libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertNull(adapter.currentWatchedState())
         host.value = original
         assertFalse(adapter.dispatch(seriesCommand()))
@@ -287,7 +287,7 @@ class SessionBoundCanonicalWatchedAccountAdapterTest {
         val original = host.value
         assertNotNull(adapter.currentSnapshot())
 
-        host.value = original.copy(libraryItemFingerprint = "c".repeat(64))
+        host.value = original.copy(libraryItemFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertFalse(adapter.dispatch(seriesCommand()))
         host.value = original
         assertFalse(adapter.dispatch(seriesCommand()))

@@ -5,6 +5,7 @@ import java.time.Instant
 private var assertions = 0
 private fun checkCase(value: Boolean, message: String) {
     assertions++
+    if (!value) System.err.println("LEGACY_BRIDGE_FAILURE: $message")
     check(value) { "FAIL: $message" }
 }
 
