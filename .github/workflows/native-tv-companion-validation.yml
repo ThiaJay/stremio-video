@@ -44,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          printf '%s\n' '3a8f38e57b986c3fea3ef85c0410268997a6a346b5a2eb2f973d73e4b7e22ebd  android-night-audio-reference/companion-tv/src/main/java/org/pss/stremio/tv/NativeTvBridge.kt' | sha256sum -c -
+          printf '%s\n' '52289256342baf8bf1deb3f9e07353d447ffba6348d45d29dd65cc19b8b99757  android-night-audio-reference/companion-tv/src/main/java/org/pss/stremio/tv/NativeTvBridge.kt' | sha256sum -c -
       - name: Validate exact source contract and safety guard
         run: python3 android-night-audio-reference/companion-tv/tools/check_source.py
       - name: Compile and run original + extended JVM test suite, then build Android APK
@@ -231,7 +231,8 @@ jobs:
           assert 'replacementMakesEarlierWidgetStale' in names, 'Subtitle choice widget replacement regression not executed'
           assert 'nullSurfaceClearAndCloseFailClosed' in names, 'Subtitle choice widget lifecycle regression not executed'
           assert 'foreignThreadCannotRenderConsumeClearOrClose' in names, 'Subtitle choice widget thread regression not executed'
-          assert 'retainedBridgeAllFiftyThreeAssertions' in names, 'Original Kotlin bridge regression not run'
+          assert 'retainedBridgeAllFiftyThreeAssertions' in names, 'Retained Kotlin bridge hardening regression not run'
+          assert 'currentFoundationBridgeAssertions' in names, 'Current Foundation bridge regression not run'
           for required in (
               'copiedOrForeignTitlePlanCannotDispatch',
               'duplicateTitlePreparationAndFailedRefreshAreConsumed',

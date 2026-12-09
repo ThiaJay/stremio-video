@@ -13,8 +13,8 @@ class NativeMobileTitleWatchedHostBindingTest {
         CanonicalEpisode("s1e1", 1, 1, released),
         CanonicalEpisode("s1e2", 1, 2, released)
     )) = SeriesAccountSnapshot(
-        accountFingerprint = "a".repeat(64),
-        libraryItemFingerprint = "b".repeat(64),
+        accountFingerprint = "e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db",
+        libraryItemFingerprint = "eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a",
         seriesId = "series",
         readyMetaId = "series",
         metaReady = true,
@@ -284,7 +284,7 @@ class NativeMobileTitleWatchedHostBindingTest {
         )
         assertTrue(binding.render(1))
         val drifted = action(view, WatchedScope.Series, true)
-        account.value = account.value!!.copy(accountFingerprint = "c".repeat(64))
+        account.value = account.value!!.copy(accountFingerprint = "c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertEquals(
             NativeMobileTitleWatchedOutcome.REFUSED,
             binding.activate(

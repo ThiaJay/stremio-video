@@ -92,6 +92,8 @@ COMPANION_ACCEPTANCE_SESSION=ROOT/'src/main/java/org/pss/stremio/tv/NativeCompan
 ACTUATOR=ROOT/'src/main/java/org/pss/stremio/tv/NativePlaybackRecoveryActuator.kt'
 ACTUATOR_TEST=ROOT/'src/test/java/org/pss/stremio/tv/NativePlaybackRecoveryActuatorTest.kt'
 BRIDGE=ROOT/'src/main/java/org/pss/stremio/tv/NativeTvBridge.kt'
+BRIDGE_CURRENT_TEST=ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt'
+BRIDGE_LEGACY_TEST=ROOT/'src/test/java/org/pss/stremio/tv/BridgeLegacyHardeningTest.kt'
 PORTS=ROOT/'src/main/java/org/pss/stremio/tv/NativeTvPorts.kt'
 PORTS_TEST=ROOT/'src/test/java/org/pss/stremio/tv/NativeTvPortsTest.kt'
 EPISODE=ROOT/'src/main/java/org/pss/stremio/tv/NativeEpisodeWatchedAction.kt'
@@ -115,7 +117,7 @@ ANDROID_TITLE_WATCHED_SCREEN_OWNERS=ROOT/'src/main/java/org/thiajay/stremiotvcom
 CANONICAL_WATCHED_ACCOUNT_ADAPTER=ROOT/'src/main/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapter.kt'
 CANONICAL_WATCHED_ACCOUNT_ADAPTER_TEST=ROOT/'src/test/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapterTest.kt'
 BUILD=ROOT/'build.gradle'
-CHECKSUM='3a8f38e57b986c3fea3ef85c0410268997a6a346b5a2eb2f973d73e4b7e22ebd'
+CHECKSUM='52289256342baf8bf1deb3f9e07353d447ffba6348d45d29dd65cc19b8b99757'
 
 manifest=ET.parse(MANIFEST).getroot()
 fail=[]
@@ -186,42 +188,61 @@ if ('return order.mapNotNull { byId[it] }' not in bridge_text or
     fail.append('series_watched_story_order_narrative_membership_missing')
 if ('val runtimeNow = try { Instant.now() } catch (_: Exception) { return null }' not in bridge_text or
     'if (s.now.isAfter(runtimeNow)) return null' not in bridge_text or
-    'host snapshot cannot move the release clock forward' not in (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
+    'host snapshot cannot move the release clock forward' not in BRIDGE_LEGACY_TEST.read_text()):
     fail.append('series_watched_release_clock_authority_missing')
-if ('private fun framed(values: List<String>): String' not in bridge_text or
-    'framed(ids)' not in bridge_text or
-    'framed(s.storyOrder ?: emptyList())' not in bridge_text or
+if ('private fun digestLengthPrefixed(fields: Iterable<String?>): String' not in bridge_text or
+    'fields.add("watched-plan-v2")' not in bridge_text or
+    'fields.add(ep.releasedAt)' not in bridge_text or
     'delimiter collision cannot authorise stale watched action' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
+        BRIDGE_LEGACY_TEST.read_text()):
     fail.append('series_watched_structured_fingerprint_missing')
-if ('private fun wellFormedUtf16(value: String): Boolean' not in bridge_text or
-    'wellFormedUtf16(value)' not in bridge_text or
-    '!wellFormedUtf16(it.releasedAt)' not in bridge_text or
+if ('private fun hasMalformedSurrogate(value: String): Boolean' not in bridge_text or
+    '!hasMalformedSurrogate(value)' not in bridge_text or
+    'private fun validCanonicalEpisode(ep: CanonicalEpisode): Boolean' not in bridge_text or
+    '!hasMalformedSurrogate(ep.releasedAt)' not in bridge_text or
     '!validStableId(s.seriesId)' not in bridge_text or
     '!validStableId(it.id)' not in bridge_text or
     's.storyOrder?.any { !validStableId(it) } == true' not in bridge_text or
     'malformed UTF-16 catalogue identity fails closed' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text() or
+        BRIDGE_LEGACY_TEST.read_text() or
     'malformed UTF-16 Story Order identity fails closed' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
+        BRIDGE_LEGACY_TEST.read_text()):
     fail.append('series_watched_utf16_integrity_missing')
 if ('private fun validStableId(value: String): Boolean' not in bridge_text or
     'value.trim() == value' not in bridge_text or
     'value.none { it.code in 0..0x1f || it.code == 0x7f }' not in bridge_text or
     'padded series identity fails closed' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text() or
+        BRIDGE_LEGACY_TEST.read_text() or
     'control-character catalogue identity fails closed' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text() or
+        BRIDGE_LEGACY_TEST.read_text() or
     'control-character Story Order identity fails closed' not in
-        (ROOT/'src/test/java/org/pss/stremio/tv/BridgeSmokeTest.kt').read_text()):
+        BRIDGE_LEGACY_TEST.read_text()):
     fail.append('series_watched_stable_id_control_boundary_missing')
-if ('object CanonicalWatchedBounds' not in bridge_text or
-    'value.length <= CanonicalWatchedBounds.MAX_STABLE_ID_LENGTH' not in bridge_text or
-    's.videos.size > CanonicalWatchedBounds.MAX_CANONICAL_EPISODES' not in bridge_text or
-    '!validStableId(it.id)' not in bridge_text or
+if ('const val MAX_STORY_ITEMS = 10_000' not in bridge_text or
+    'private const val MAX_STABLE_ID_LENGTH = 240' not in bridge_text or
+    'private const val MAX_RELEASED_AT_LENGTH = 64' not in bridge_text or
+    's.videos.size > MAX_STORY_ITEMS' not in bridge_text or
+    '(ep.releasedAt?.length ?: 0) <= MAX_RELEASED_AT_LENGTH' not in bridge_text or
     'externalCanonicalPortCannotBypassAdapterMetadataBounds' not in
         (ROOT/'src/test/java/org/pss/stremio/tv/NativeTvTitleWatchedMenuTest.kt').read_text()):
     fail.append('series_watched_shared_metadata_bounds_missing')
+bridge_current_test=BRIDGE_CURRENT_TEST.read_text()
+if ('private fun validSnapshotFingerprint(value: String): Boolean' not in bridge_text or
+    'snapshotPlaceholderWidths.none' not in bridge_text or
+    '$label account fingerprint cannot create watched plan' not in bridge_current_test):
+    fail.append('series_watched_snapshot_authority_missing')
+if ('fun prepareStoryContinuation(' not in bridge_text or
+    'fun isStoryContinuationCurrent(' not in bridge_text or
+    'fun authorizeStoryContinuation(' not in bridge_text or
+    'first exact continuation receives final navigation authorization' not in bridge_current_test):
+    fail.append('series_story_continuation_authority_missing')
+if ('fun seriesMenu(' not in bridge_text or
+    'fun mobileSeriesViews(' not in bridge_text or
+    'fun mobileSeriesActions(' not in bridge_text or
+    'fun reconcileCoreCompletion(' not in bridge_text or
+    'mobile series actions expose exact title operations' not in bridge_current_test or
+    'Core completion reconciliation is one use' not in bridge_current_test):
+    fail.append('series_native_presentations_missing')
 java_text=SOURCE.read_text()
 synthetic_fixtures=SYNTHETIC_FIXTURES.read_text() if SYNTHETIC_FIXTURES.is_file() else ''
 synthetic_fixtures_test=SYNTHETIC_FIXTURES_TEST.read_text() if SYNTHETIC_FIXTURES_TEST.is_file() else ''
@@ -2966,7 +2987,7 @@ if any(x in companion_text_entry+companion_acceptance+companion_acceptance_adapt
     fail.append('native_companion_contract_gained_device_or_network_side_effect')
 if any(x in java_text+synthetic_fixtures+synthetic_fixtures_test+synthetic_cue_observer+synthetic_cue_observer_test+synthetic_track_observer+synthetic_track_observer_test+synthetic_playback_evidence+synthetic_playback_evidence_test+synthetic_preference_evidence+synthetic_preference_evidence_test+synthetic_render_pipeline+synthetic_render_pipeline_test+synthetic_window_pixels+synthetic_window_pixels_test+synthetic_window_pixel_lease+synthetic_window_pixel_lease_test+synthetic_window_pixel_instrumentation+native_subtitle_provenance+native_subtitle_provenance_test+native_subtitle_store+native_subtitle_store_test+native_subtitle_codec+native_subtitle_codec_test+android_subtitle_storage+android_subtitle_storage_test+subtitle_digest_source+subtitle_digest_source_test+android_subtitle_store_owner+android_subtitle_store_owner_test+android_subtitle_choice_session+android_subtitle_choice_session_test+android_subtitle_choice_transaction+android_subtitle_choice_transaction_test+android_subtitle_choice_widget_controller+android_subtitle_choice_widget_controller_test+android_subtitle_choice_widget_port+android_subtitle_choice_screen_owner+android_subtitle_choice_screen_owner_test+synthetic_subtitle_host+synthetic_subtitle_host_test+persistent_synthetic_subtitle_host+persistent_synthetic_subtitle_host_test+persistent_synthetic_subtitle_screen_owner+persistent_synthetic_subtitle_screen_owner_test+native_subtitle_playback_actuator+native_subtitle_playback_actuator_test+media3_subtitle_playback_adapter+media3_subtitle_playback_adapter_test+story+mobile_story+mobile_story_host+android_mobile_story_widget_port+android_mobile_story_screen_owner+mobile_story_activity+classifier+media3_intake+media3_retry_actuator+recovery+actuator+ports+episode+title_watched_menu+mobile_title_watched_menu+mobile_title_host_binding+tv_title_host_binding+tv_title_widget_controller+android_tv_title_widget_port+mobile_title_widget_controller+android_mobile_title_widget_port+title_watched_view_port_relay+android_title_watched_screen_owners+canonical_watched_account_adapter+synthetic_watched_host+synthetic_watched_host_test for x in ['datastorePut','datastoreDelete','http://','https://','getAuthKey','System.getenv','Log.d(']):
     fail.append('account_network_or_credential_surface')
-print(json.dumps({'ok':not fail,'checks':542,'issues':fail,'tested_bridge_sha256':CHECKSUM,
+print(json.dumps({'ok':not fail,'checks':545,'issues':fail,'tested_bridge_sha256':CHECKSUM,
                   'production_package':'com.stremio.one','candidate_package':'org.thiajay.stremiotvcompanion'},indent=2))
 sys.exit(1 if fail else 0)
 

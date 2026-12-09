@@ -7,7 +7,7 @@ import java.util.AbstractList
 
 class NativeEpisodeWatchedActionTest {
     private val base = SeriesAccountSnapshot(
-        "a".repeat(64),"b".repeat(64),"tt18","tt18",true,true,
+        "e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db","eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a","tt18","tt18",true,true,
         listOf(CanonicalEpisode("tt18:1:1",1,1,"2025-02-01T00:00:00Z"),
             CanonicalEpisode("tt18:1:2",1,2,"2035-02-01T00:00:00Z")),
         null,null,Instant.parse("2026-10-12T18:00:00Z")
@@ -203,7 +203,7 @@ class NativeEpisodeWatchedActionTest {
         val p=FakeAccount(base)
         val a=NativeTvEpisodeWatchedActuator(p)
         val plan=a.prepare("tt18:1:1",true)!!
-        p.state=base.copy(libraryItemFingerprint="c".repeat(64))
+        p.state=base.copy(libraryItemFingerprint="c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertFalse(a.confirm(plan,TvWatchedConfirmation(true,"ENTER",plan.fingerprint)))
         p.state=base
         p.video=p.video+mapOf("overview" to "changed")
@@ -237,7 +237,7 @@ class NativeEpisodeWatchedActionTest {
         val a=NativeTvEpisodeWatchedActuator(p)
         val plan=a.prepare("tt18:1:1",true)!!
         p.beforeVideoRead={ read ->
-            if(read==3) p.state=base.copy(libraryItemFingerprint="c".repeat(64))
+            if(read==3) p.state=base.copy(libraryItemFingerprint="c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         }
 
         assertFalse(a.confirm(plan,TvWatchedConfirmation(true,"ENTER",plan.fingerprint)))

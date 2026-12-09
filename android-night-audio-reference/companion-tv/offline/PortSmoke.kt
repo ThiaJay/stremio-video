@@ -44,11 +44,11 @@ fun main(){
     }
     val watched=NativeTvWatchedActuator(TvWatchedCoordinator(),account)
     ok(watched.prepare(WatchedScope.Series,true)==null,"no account - no plan")
-    val snapshot=SeriesAccountSnapshot("a".repeat(64),"b".repeat(64),"tt100","tt100",true,true,
+    val snapshot=SeriesAccountSnapshot("e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db","eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a","tt100","tt100",true,true,
         listOf(CanonicalEpisode("tt100:1:1",1,1,"2025-01-01T00:00:00Z")),null,null,Instant.parse("2026-10-12T18:00:00Z"))
     account.s=snapshot
     val plan=watched.prepare(WatchedScope.Series,true)!!
-    account.s=snapshot.copy(libraryItemFingerprint="c".repeat(64))
+    account.s=snapshot.copy(libraryItemFingerprint="c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
     ok(!watched.confirm(plan,TvWatchedConfirmation(true,"ENTER",plan.fingerprint)),"changed history")
     ok(account.sent==0,"no account write when changed")
     account.s=snapshot

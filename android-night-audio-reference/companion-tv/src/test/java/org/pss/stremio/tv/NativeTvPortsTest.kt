@@ -5,7 +5,8 @@ import org.junit.Test
 import java.time.Instant
 
 class NativeTvPortsTest {
-    @Test fun retainedBridgeAllFiftyThreeAssertions() { main() }
+    @Test fun retainedBridgeAllFiftyThreeAssertions() { legacyHardeningMain() }
+    @Test fun currentFoundationBridgeAssertions() { main() }
 
     private val state = TvPlaybackState(7,"episode",2500,12000,true)
     private val segment = CoreSkipSegment(SkipKind.Intro,7,"episode",1000,3000,12000,SkipMode.Ask,true,false,3000)
@@ -41,7 +42,7 @@ class NativeTvPortsTest {
         }
     }
     private fun accountState()=SeriesAccountSnapshot(
-        "a".repeat(64),"b".repeat(64),"series","series",true,true,
+        "e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db","eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a","series","series",true,true,
         listOf(CanonicalEpisode("s1e1",1,1,"2025-01-01T00:00:00Z")),
         null,null,Instant.parse("2026-10-12T16:00:00Z"))
     @Test fun sameMediaCoreFirstThenSeek() {
@@ -118,7 +119,7 @@ class NativeTvPortsTest {
         assertEquals(0,account.sent)
     }
     @Test fun currentCoreAccountRequiresFreshConfirmation() {
-        val base=SeriesAccountSnapshot("a".repeat(64),"b".repeat(64),"series","series",true,true,
+        val base=SeriesAccountSnapshot("e42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db","eedcc034ebb7fa577dc44f97629720b47f3f6882727a8b3b0215aa5e5dd35f3a","series","series",true,true,
             listOf(CanonicalEpisode("s1e1",1,1,"2025-01-01T00:00:00Z")),null,null,Instant.parse("2026-10-12T16:00:00Z"))
         val account=object:StremioAccountPort {
             var s=base;var sent=0
@@ -127,7 +128,7 @@ class NativeTvPortsTest {
         }
         val a=NativeTvWatchedActuator(TvWatchedCoordinator(),account)
         val plan=a.prepare(WatchedScope.Series,true)!!
-        account.s=base.copy(libraryItemFingerprint="c".repeat(64))
+        account.s=base.copy(libraryItemFingerprint="c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         assertFalse(a.confirm(plan,TvWatchedConfirmation(true,"ENTER",plan.fingerprint)))
         assertEquals(0,account.sent)
         account.s=base
@@ -195,7 +196,7 @@ class NativeTvPortsTest {
         val plan=actuator.prepare(WatchedScope.Series,true)!!
         val input=TvWatchedConfirmation(true,"ENTER",plan.fingerprint)
         account.beforeSnapshotRead={ read ->
-            if(read==3) account.state=base.copy(libraryItemFingerprint="c".repeat(64))
+            if(read==3) account.state=base.copy(libraryItemFingerprint="c42d7e53410d2b56b8b2845d4b72f636525398936628d9dc57b1bd05e70991db")
         }
 
         assertFalse(actuator.confirm(plan,input))
