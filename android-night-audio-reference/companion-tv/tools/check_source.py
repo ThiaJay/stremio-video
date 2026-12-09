@@ -117,7 +117,7 @@ ANDROID_TITLE_WATCHED_SCREEN_OWNERS=ROOT/'src/main/java/org/thiajay/stremiotvcom
 CANONICAL_WATCHED_ACCOUNT_ADAPTER=ROOT/'src/main/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapter.kt'
 CANONICAL_WATCHED_ACCOUNT_ADAPTER_TEST=ROOT/'src/test/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapterTest.kt'
 BUILD=ROOT/'build.gradle'
-CHECKSUM='c055b2d9f77a267d47d0d8acee64f33e8d8a4dda35448e21a851a0c0f8f82af9'
+CHECKSUM='2d1ffe7adf40f92631b165f141b07b9e6949a7f2b0aae7685f88f326cf3dcfab'
 
 manifest=ET.parse(MANIFEST).getroot()
 fail=[]
@@ -203,6 +203,7 @@ if ('private fun hasMalformedSurrogate(value: String): Boolean' not in bridge_te
     '!validStableId(s.seriesId)' not in bridge_text or
     's.videos.any { !validCanonicalEpisode(it) }' not in bridge_text or
     'order.any { !validStableId(it) }' not in bridge_text or
+    's.storyOrder?.any { !validStableId(it) } == true' not in bridge_text or
     'malformed UTF-16 catalogue identity fails closed' not in
         BRIDGE_LEGACY_TEST.read_text() or
     'malformed UTF-16 Story Order identity fails closed' not in

@@ -616,6 +616,8 @@ class TvWatchedCoordinator(private val maxWatchedDispatches: Int = 256) {
         if (s.videos.isEmpty() || s.videos.size > MAX_STORY_ITEMS ||
             s.videos.any { !validCanonicalEpisode(it) }) return null
         if (s.videos.map { it.id }.toSet().size != s.videos.size) return null
+        if ((s.storyOrder?.size ?: 0) > MAX_STORY_ITEMS ||
+            s.storyOrder?.any { !validStableId(it) } == true) return null
         val runtimeNow = try { Instant.now() } catch (_: Exception) { return null }
         if (s.now.isAfter(runtimeNow)) return null
         val selected: List<CanonicalEpisode> = when (scope) {
