@@ -183,8 +183,8 @@ else:
 if hashlib.sha256(BRIDGE.read_bytes()).hexdigest()!=CHECKSUM:
     fail.append('tested_bridge_modified')
 bridge_text=BRIDGE.read_text()
-if ('return order.mapNotNull { byId[it] }' not in bridge_text or
-    'return order.mapNotNull { byId[it] }.filter { it.season > 0 }' in bridge_text):
+if ('return order.map { byId.getValue(it) }' not in bridge_text or
+    'storyOrderPresentation(s) ?: s.videos.filter { it.season > 0 }' not in bridge_text):
     fail.append('series_watched_story_order_narrative_membership_missing')
 if ('val runtimeNow = try { Instant.now() } catch (_: Exception) { return null }' not in bridge_text or
     'if (s.now.isAfter(runtimeNow)) return null' not in bridge_text or
@@ -201,8 +201,8 @@ if ('private fun hasMalformedSurrogate(value: String): Boolean' not in bridge_te
     'private fun validCanonicalEpisode(ep: CanonicalEpisode): Boolean' not in bridge_text or
     '!hasMalformedSurrogate(ep.releasedAt)' not in bridge_text or
     '!validStableId(s.seriesId)' not in bridge_text or
-    '!validStableId(it.id)' not in bridge_text or
-    's.storyOrder?.any { !validStableId(it) } == true' not in bridge_text or
+    's.videos.any { !validCanonicalEpisode(it) }' not in bridge_text or
+    'order.any { !validStableId(it) }' not in bridge_text or
     'malformed UTF-16 catalogue identity fails closed' not in
         BRIDGE_LEGACY_TEST.read_text() or
     'malformed UTF-16 Story Order identity fails closed' not in
@@ -210,7 +210,7 @@ if ('private fun hasMalformedSurrogate(value: String): Boolean' not in bridge_te
     fail.append('series_watched_utf16_integrity_missing')
 if ('private fun validStableId(value: String): Boolean' not in bridge_text or
     'value.trim() == value' not in bridge_text or
-    'value.none { it.code in 0..0x1f || it.code == 0x7f }' not in bridge_text or
+    'value.none { it.code in 0..31 || it.code == 127 }' not in bridge_text or
     'padded series identity fails closed' not in
         BRIDGE_LEGACY_TEST.read_text() or
     'control-character catalogue identity fails closed' not in
