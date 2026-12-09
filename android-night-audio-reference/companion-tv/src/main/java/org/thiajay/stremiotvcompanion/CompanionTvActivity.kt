@@ -928,9 +928,13 @@ class CompanionTvActivity : Activity() {
                 searchSurfaceActive = false,
                 typedSearchFocused = syntheticSearchInput.hasFocus(),
                 explicitCompanionInputGesture = true,
+                companionInputAttemptId =
+                    "48bc3bc7dcbbd193788025d41fca533edd5c8cf329c2e763f332ed9d19d79c24",
                 sensitiveInput = false,
                 deliveryConfirmedInStremio = false,
+                deliveryAttemptId = null,
                 resultsRemainInStremio = false,
+                resultsAttemptId = null,
                 companionRoute = "unknown",
                 companionSessionIdentity = "unknown"
             )

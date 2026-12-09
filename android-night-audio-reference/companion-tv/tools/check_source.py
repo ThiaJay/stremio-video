@@ -85,6 +85,10 @@ MEDIA3_INTAKE=ROOT/'src/main/java/org/pss/stremio/tv/NativeMedia3FailureIntake.k
 MEDIA3_INTAKE_TEST=ROOT/'src/test/java/org/pss/stremio/tv/NativeMedia3FailureIntakeTest.kt'
 MEDIA3_RETRY_ACTUATOR=ROOT/'src/main/java/org/pss/stremio/tv/NativeMedia3RetryActuator.kt'
 MEDIA3_RETRY_ACTUATOR_TEST=ROOT/'src/test/java/org/pss/stremio/tv/NativeMedia3RetryActuatorTest.kt'
+COMPANION_TEXT_ENTRY=ROOT/'src/main/java/org/pss/stremio/tv/NativeCompanionTextEntryPolicy.kt'
+COMPANION_ACCEPTANCE=ROOT/'src/main/java/org/pss/stremio/tv/NativeCompanionAcceptanceReceipt.kt'
+COMPANION_ACCEPTANCE_ADAPTER=ROOT/'src/main/java/org/pss/stremio/tv/NativeCompanionAcceptanceReceiptAdapter.kt'
+COMPANION_ACCEPTANCE_SESSION=ROOT/'src/main/java/org/pss/stremio/tv/NativeCompanionAcceptanceSession.kt'
 ACTUATOR=ROOT/'src/main/java/org/pss/stremio/tv/NativePlaybackRecoveryActuator.kt'
 ACTUATOR_TEST=ROOT/'src/test/java/org/pss/stremio/tv/NativePlaybackRecoveryActuatorTest.kt'
 BRIDGE=ROOT/'src/main/java/org/pss/stremio/tv/NativeTvBridge.kt'
@@ -690,6 +694,10 @@ media3_intake=MEDIA3_INTAKE.read_text() if MEDIA3_INTAKE.is_file() else ''
 media3_intake_test=MEDIA3_INTAKE_TEST.read_text() if MEDIA3_INTAKE_TEST.is_file() else ''
 media3_retry_actuator=MEDIA3_RETRY_ACTUATOR.read_text() if MEDIA3_RETRY_ACTUATOR.is_file() else ''
 media3_retry_actuator_test=MEDIA3_RETRY_ACTUATOR_TEST.read_text() if MEDIA3_RETRY_ACTUATOR_TEST.is_file() else ''
+companion_text_entry=COMPANION_TEXT_ENTRY.read_text() if COMPANION_TEXT_ENTRY.is_file() else ''
+companion_acceptance=COMPANION_ACCEPTANCE.read_text() if COMPANION_ACCEPTANCE.is_file() else ''
+companion_acceptance_adapter=COMPANION_ACCEPTANCE_ADAPTER.read_text() if COMPANION_ACCEPTANCE_ADAPTER.is_file() else ''
+companion_acceptance_session=COMPANION_ACCEPTANCE_SESSION.read_text() if COMPANION_ACCEPTANCE_SESSION.is_file() else ''
 actuator=ACTUATOR.read_text() if ACTUATOR.is_file() else ''
 actuator_test=ACTUATOR_TEST.read_text() if ACTUATOR_TEST.is_file() else ''
 ports=PORTS.read_text()
@@ -2927,9 +2935,38 @@ if any(x in mobile_story_order_instrumentation for x in [
     'Log.d(', 'takeScreenshot', 'UiAutomation', 'writeBytes', 'outputStream'
 ]):
     fail.append('synthetic_mobile_story_order_instrumentation_forbidden_surface')
+if not all(x in companion_text_entry for x in [
+    'companionInputAttemptId', 'deliveryAttemptId', 'resultsAttemptId',
+    'REQUIRE_SOURCE_BOUND_ACCEPTANCE_RECEIPT',
+    'DELIVERY_OBSERVED_RECEIPT_REQUIRED', 'ACCEPTANCE_NOT_BOUND_TO_CURRENT_INPUT',
+    'isPeriodicPlaceholder'
+]) or 'action = "ACCEPT_COMPANION_TEXT_ENTRY"' in companion_text_entry:
+    fail.append('native_companion_planner_receipt_separation_missing')
+if not all(x in companion_acceptance for x in [
+    'receipt.schemaVersion != 3', 'companionInputAttemptId',
+    'observationStartedAt', 'observationCompletedAt',
+    'MAX_OBSERVATION_DURATION_MILLIS', 'parseCanonicalMillis',
+    'SOURCE_BOUND_ACCEPTANCE_RECEIPT_ACCEPTED'
+]):
+    fail.append('native_companion_schema3_interval_binding_missing')
+if not all(x in companion_acceptance_adapter for x in [
+    '"companionInputAttemptId"', '"observationStartedAt"',
+    '"observationCompletedAt"', 'copy.keys != keys'
+]):
+    fail.append('native_companion_closed_wire_schema_stale')
+if not all(x in companion_acceptance_session for x in [
+    'SESSION_OBSERVATION_PRECEDES_REQUEST',
+    'decision.validation.observationStartedAt', 'consumed = true'
+]):
+    fail.append('native_companion_session_interval_or_replay_gate_missing')
+if any(x in companion_text_entry+companion_acceptance+companion_acceptance_adapter+companion_acceptance_session for x in [
+    'AudioRecord', 'RECORD_AUDIO', 'startActivity(', 'sendBroadcast(',
+    'Settings.Secure', 'Runtime.getRuntime().exec', 'http://', 'https://'
+]):
+    fail.append('native_companion_contract_gained_device_or_network_side_effect')
 if any(x in java_text+synthetic_fixtures+synthetic_fixtures_test+synthetic_cue_observer+synthetic_cue_observer_test+synthetic_track_observer+synthetic_track_observer_test+synthetic_playback_evidence+synthetic_playback_evidence_test+synthetic_preference_evidence+synthetic_preference_evidence_test+synthetic_render_pipeline+synthetic_render_pipeline_test+synthetic_window_pixels+synthetic_window_pixels_test+synthetic_window_pixel_lease+synthetic_window_pixel_lease_test+synthetic_window_pixel_instrumentation+native_subtitle_provenance+native_subtitle_provenance_test+native_subtitle_store+native_subtitle_store_test+native_subtitle_codec+native_subtitle_codec_test+android_subtitle_storage+android_subtitle_storage_test+subtitle_digest_source+subtitle_digest_source_test+android_subtitle_store_owner+android_subtitle_store_owner_test+android_subtitle_choice_session+android_subtitle_choice_session_test+android_subtitle_choice_transaction+android_subtitle_choice_transaction_test+android_subtitle_choice_widget_controller+android_subtitle_choice_widget_controller_test+android_subtitle_choice_widget_port+android_subtitle_choice_screen_owner+android_subtitle_choice_screen_owner_test+synthetic_subtitle_host+synthetic_subtitle_host_test+persistent_synthetic_subtitle_host+persistent_synthetic_subtitle_host_test+persistent_synthetic_subtitle_screen_owner+persistent_synthetic_subtitle_screen_owner_test+native_subtitle_playback_actuator+native_subtitle_playback_actuator_test+media3_subtitle_playback_adapter+media3_subtitle_playback_adapter_test+story+mobile_story+mobile_story_host+android_mobile_story_widget_port+android_mobile_story_screen_owner+mobile_story_activity+classifier+media3_intake+media3_retry_actuator+recovery+actuator+ports+episode+title_watched_menu+mobile_title_watched_menu+mobile_title_host_binding+tv_title_host_binding+tv_title_widget_controller+android_tv_title_widget_port+mobile_title_widget_controller+android_mobile_title_widget_port+title_watched_view_port_relay+android_title_watched_screen_owners+canonical_watched_account_adapter+synthetic_watched_host+synthetic_watched_host_test for x in ['datastorePut','datastoreDelete','http://','https://','getAuthKey','System.getenv','Log.d(']):
     fail.append('account_network_or_credential_surface')
-print(json.dumps({'ok':not fail,'checks':537,'issues':fail,'tested_bridge_sha256':CHECKSUM,
+print(json.dumps({'ok':not fail,'checks':542,'issues':fail,'tested_bridge_sha256':CHECKSUM,
                   'production_package':'com.stremio.one','candidate_package':'org.thiajay.stremiotvcompanion'},indent=2))
 sys.exit(1 if fail else 0)
 

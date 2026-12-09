@@ -7,14 +7,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeCompanionAcceptanceReceiptTest {
-    private val source = "a".repeat(64)
-    private val executor = "b".repeat(64)
-    private val device = "c".repeat(64)
-    private val evaluatedAt = "2026-11-03T03:00:00Z"
+    private val source = "41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947d"
+    private val executor = "8fba13dab71d6fdd8a9b9db1f06e81315dfbfd69167b6097f724604db3c91cdf"
+    private val device = "263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5"
+    private val attempt = "c7ce66d0fb14e3c2d4d920918cc6cc7e488668b08dddeb7b85e44de3b9f3eb01"
+    private val evaluatedAt = "2026-11-03T03:00:00.000Z"
 
     private fun expected(
         contractSourceSha256: String? = source,
         executorSourceSha256: String? = executor,
+        companionInputAttemptId: String? = attempt,
         deviceIdentityDigest: String? = device,
         deviceModel: String? = "AFTKRT",
         appPackage: String? = "com.stremio.one",
@@ -23,6 +25,7 @@ class NativeCompanionAcceptanceReceiptTest {
     ) = ExpectedCompanionAcceptance(
         contractSourceSha256,
         executorSourceSha256,
+        companionInputAttemptId,
         deviceIdentityDigest,
         deviceModel,
         appPackage,
@@ -31,18 +34,20 @@ class NativeCompanionAcceptanceReceiptTest {
     )
 
     private fun receipt(
-        schemaVersion: Int? = 1,
+        schemaVersion: Int? = 3,
         contractId: String? = NativeCompanionAcceptanceReceipt.CONTRACT_ID,
         contractSourceSha256: String? = source,
         executorSourceSha256: String? = executor,
         executorReviewed: Boolean? = true,
+        companionInputAttemptId: String? = attempt,
         deviceIdentityDigest: String? = device,
         deviceModel: String? = "AFTKRT",
         deviceIdentityStatus: String? = NativeCompanionTextEntryPolicy.VERIFIED_CURRENT_DEVICE,
         appPackage: String? = "com.stremio.one",
         appVersion: String? = "1.11.2",
         route: String? = NativeCompanionTextEntryPolicy.VERIFIED_OFFICIAL_FIRE_TV_APP,
-        observedAt: String? = "2026-11-03T02:55:00Z",
+        observationStartedAt: String? = "2026-11-03T02:54:00.000Z",
+        observationCompletedAt: String? = "2026-11-03T02:55:00.000Z",
         explicitCompanionInputGesture: Boolean? = true,
         searchSurfaceBefore: String? = "stremio",
         typedSearchFocused: Boolean? = true,
@@ -61,13 +66,15 @@ class NativeCompanionAcceptanceReceiptTest {
         contractSourceSha256,
         executorSourceSha256,
         executorReviewed,
+        companionInputAttemptId,
         deviceIdentityDigest,
         deviceModel,
         deviceIdentityStatus,
         appPackage,
         appVersion,
         route,
-        observedAt,
+        observationStartedAt,
+        observationCompletedAt,
         explicitCompanionInputGesture,
         searchSurfaceBefore,
         typedSearchFocused,
@@ -91,7 +98,8 @@ class NativeCompanionAcceptanceReceiptTest {
         assertEquals(device, result.deviceIdentityDigest)
         assertEquals("com.stremio.one", result.appPackage)
         assertEquals("1.11.2", result.appVersion)
-        assertEquals("2026-11-03T02:55:00Z", result.observedAt)
+        assertEquals("2026-11-03T02:54:00.000Z", result.observationStartedAt)
+        assertEquals("2026-11-03T02:55:00.000Z", result.observationCompletedAt)
         val fields = CompanionAcceptanceValidation::class.java.declaredFields.map { it.name }
         assertFalse(fields.any { it.contains("text", ignoreCase = true) })
         assertFalse(result.toString().contains("bounded query"))
@@ -158,6 +166,30 @@ class NativeCompanionAcceptanceReceiptTest {
         }
     }
 
+    @Test fun receiptAndExpectedMustBindTheSameCurrentInputAttempt() {
+        val otherAttempt = "d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa"
+        val invalid = listOf(
+            receipt(companionInputAttemptId = null),
+            receipt(companionInputAttemptId = "0".repeat(64)),
+            receipt(companionInputAttemptId = "ab".repeat(32)),
+            receipt(companionInputAttemptId = otherAttempt)
+        )
+        for (value in invalid) {
+            assertEquals(
+                "ATTEMPT_BINDING_NOT_VERIFIED",
+                NativeCompanionAcceptanceReceipt.validate(value, expected(), evaluatedAt).reason
+            )
+        }
+        assertEquals(
+            "ATTEMPT_BINDING_NOT_VERIFIED",
+            NativeCompanionAcceptanceReceipt.validate(
+                receipt(),
+                expected(companionInputAttemptId = otherAttempt),
+                evaluatedAt
+            ).reason
+        )
+    }
+
     @Test fun exactPrivateDeviceIdentityAndModelAreMandatory() {
         val invalid = listOf(
             receipt(deviceIdentityDigest = "d".repeat(64)),
@@ -201,28 +233,45 @@ class NativeCompanionAcceptanceReceiptTest {
         assertEquals("APP_OR_ROUTE_MISMATCH", result.reason)
     }
 
-    @Test fun observationWindowAllowsOnlyTenMinutesAndThirtySecondsFutureSkew() {
+    @Test fun observationIntervalMustBeCanonicalOrderedBoundedAndFresh() {
         assertTrue(
             NativeCompanionAcceptanceReceipt.validate(
-                receipt(observedAt = "2026-11-03T02:50:00Z"), expected(), evaluatedAt
+                receipt(
+                    observationStartedAt = "2026-11-03T02:49:59.999Z",
+                    observationCompletedAt = "2026-11-03T02:59:59.999Z"
+                ), expected(), evaluatedAt
             ).accepted
         )
         assertTrue(
             NativeCompanionAcceptanceReceipt.validate(
-                receipt(observedAt = "2026-11-03T03:00:30Z"), expected(), evaluatedAt
+                receipt(
+                    observationStartedAt = "2026-11-03T02:59:30.000Z",
+                    observationCompletedAt = "2026-11-03T03:00:30.000Z"
+                ), expected(), evaluatedAt
             ).accepted
         )
-        for (time in listOf(
-            "2026-11-03T02:49:59.999Z",
-            "2026-11-03T03:00:30.001Z",
-            "not-a-time",
-            "+999999999-12-31T23:59:59Z"
-        )) {
+        val invalid = listOf(
+            receipt(
+                observationStartedAt = "2026-11-03T02:55:00.000Z",
+                observationCompletedAt = "2026-11-03T02:55:00.000Z"
+            ),
+            receipt(
+                observationStartedAt = "2026-11-03T02:56:00.000Z",
+                observationCompletedAt = "2026-11-03T02:55:00.000Z"
+            ),
+            receipt(
+                observationStartedAt = "2026-11-03T02:49:59.998Z",
+                observationCompletedAt = "2026-11-03T03:00:00.000Z"
+            ),
+            receipt(observationCompletedAt = "2026-11-03T02:49:59.999Z"),
+            receipt(observationCompletedAt = "2026-11-03T03:00:30.001Z"),
+            receipt(observationStartedAt = "not-a-time"),
+            receipt(observationCompletedAt = "2026-11-03T02:55:00Z")
+        )
+        for (value in invalid) {
             assertEquals(
-                "STALE_OR_INVALID_OBSERVATION_TIME",
-                NativeCompanionAcceptanceReceipt.validate(
-                    receipt(observedAt = time), expected(), evaluatedAt
-                ).reason
+                "STALE_OR_INVALID_OBSERVATION_INTERVAL",
+                NativeCompanionAcceptanceReceipt.validate(value, expected(), evaluatedAt).reason
             )
         }
     }
@@ -311,6 +360,29 @@ class NativeCompanionAcceptanceReceiptTest {
             assertFalse(result.accepted)
             assertEquals("EXPECTED_TEXT_BINDING_NOT_VERIFIED", result.reason)
             assertFalse(result.toString().contains("bounded query"))
+        }
+    }
+
+    @Test fun periodicOrNullSourceAndDeviceDigestsCannotManufactureAuthority() {
+        val placeholders = listOf(
+            "0".repeat(64),
+            "ab".repeat(32),
+            "abcd".repeat(16),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        )
+        for (placeholder in placeholders) {
+            assertEquals(
+                "SOURCE_BINDING_NOT_VERIFIED",
+                NativeCompanionAcceptanceReceipt.validate(
+                    receipt(contractSourceSha256 = placeholder), expected(), evaluatedAt
+                ).reason
+            )
+            assertEquals(
+                "DEVICE_IDENTITY_NOT_VERIFIED",
+                NativeCompanionAcceptanceReceipt.validate(
+                    receipt(deviceIdentityDigest = placeholder), expected(), evaluatedAt
+                ).reason
+            )
         }
     }
 

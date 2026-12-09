@@ -1,7 +1,5 @@
 package org.pss.stremio.tv
 
-import java.time.Instant
-
 /**
  * One-shot owner for a single explicit companion text request. The attempt is
  * consumed before untrusted receipt adaptation so neither replay nor a failed
@@ -46,9 +44,10 @@ class NativeCompanionAcceptanceSession private constructor(
         )
         if (!decision.validation.accepted) return decision
 
-        val observedAtMillis = parseMillis(decision.validation.observedAt)
+        val observationStartedAtMillis =
+            parseMillis(decision.validation.observationStartedAt)
             ?: return reject("SESSION_OBSERVATION_TIME_INVALID")
-        if (observedAtMillis < openedAtMillis) {
+        if (observationStartedAtMillis < openedAtMillis) {
             return reject("SESSION_OBSERVATION_PRECEDES_REQUEST")
         }
         return decision
@@ -63,11 +62,8 @@ class NativeCompanionAcceptanceSession private constructor(
 
     override fun toString() = "NativeCompanionAcceptanceSession(state=REDACTED)"
 
-    private fun parseMillis(value: String?): Long? = try {
-        value?.let { Instant.parse(it).toEpochMilli() }
-    } catch (_: RuntimeException) {
-        null
-    }
+    private fun parseMillis(value: String?): Long? =
+        NativeCompanionAcceptanceReceipt.parseCanonicalMillis(value)
 
     private fun safeAdd(value: Long, delta: Long): Long? = try {
         Math.addExact(value, delta)
@@ -98,11 +94,9 @@ class NativeCompanionAcceptanceSession private constructor(
             openedAt: String?
         ): NativeCompanionAcceptanceSession? {
             if (!NativeCompanionAcceptanceReceipt.hasExpectedSourceAuthority(expected)) return null
-            val openedAtMillis = try {
-                openedAt?.let { Instant.parse(it).toEpochMilli() }
-            } catch (_: RuntimeException) {
-                null
-            } ?: return null
+            val openedAtMillis =
+                NativeCompanionAcceptanceReceipt.parseCanonicalMillis(openedAt)
+                    ?: return null
             return NativeCompanionAcceptanceSession(
                 expected!!,
                 Thread.currentThread(),

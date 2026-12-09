@@ -2,26 +2,34 @@ package org.pss.stremio.tv
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeCompanionTextEntryPolicyTest {
+    private val attempt = "c7ce66d0fb14e3c2d4d920918cc6cc7e488668b08dddeb7b85e44de3b9f3eb01"
+    private val otherAttempt = "d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa"
+
     private fun facts(
         searchSurfaceActive: Boolean? = true,
         typedSearchFocused: Boolean? = true,
         explicitCompanionInputGesture: Boolean? = true,
+        companionInputAttemptId: String? = attempt,
         sensitiveInput: Boolean? = false,
         deliveryConfirmedInStremio: Boolean? = false,
+        deliveryAttemptId: String? = if (deliveryConfirmedInStremio == true) attempt else null,
         resultsRemainInStremio: Boolean? = false,
+        resultsAttemptId: String? = if (resultsRemainInStremio == true) attempt else null,
         companionRoute: String? = NativeCompanionTextEntryPolicy.VERIFIED_OFFICIAL_FIRE_TV_APP,
         companionSessionIdentity: String? = NativeCompanionTextEntryPolicy.VERIFIED_CURRENT_DEVICE
     ) = CompanionTextEntryFacts(
         searchSurfaceActive,
         typedSearchFocused,
         explicitCompanionInputGesture,
+        companionInputAttemptId,
         sensitiveInput,
         deliveryConfirmedInStremio,
+        deliveryAttemptId,
         resultsRemainInStremio,
+        resultsAttemptId,
         companionRoute,
         companionSessionIdentity
     )
@@ -33,17 +41,53 @@ class NativeCompanionTextEntryPolicyTest {
         assertFalse(plan.acceptance)
     }
 
-    @Test fun acceptanceRequiresDeliveryAndResultsToRemainInsideStremio() {
+    @Test fun deliveryAndResultsRequireTheSeparateSourceBoundReceipt() {
         assertFalse(
             NativeCompanionTextEntryPolicy.plan(
                 facts(deliveryConfirmedInStremio = true)
             ).acceptance
         )
-        val accepted = NativeCompanionTextEntryPolicy.plan(
+        val observed = NativeCompanionTextEntryPolicy.plan(
             facts(deliveryConfirmedInStremio = true, resultsRemainInStremio = true)
         )
-        assertEquals("ACCEPT_COMPANION_TEXT_ENTRY", accepted.action)
-        assertTrue(accepted.acceptance)
+        assertEquals("REQUIRE_SOURCE_BOUND_ACCEPTANCE_RECEIPT", observed.action)
+        assertEquals("DELIVERY_OBSERVED_RECEIPT_REQUIRED", observed.reason)
+        assertFalse(observed.acceptance)
+    }
+
+    @Test fun staleOrCrossAttemptObservationsCannotAdvanceThePlanner() {
+        for (value in listOf(
+            facts(
+                deliveryConfirmedInStremio = true,
+                deliveryAttemptId = otherAttempt,
+                resultsRemainInStremio = true
+            ),
+            facts(
+                deliveryConfirmedInStremio = true,
+                resultsRemainInStremio = true,
+                resultsAttemptId = otherAttempt
+            )
+        )) {
+            val result = NativeCompanionTextEntryPolicy.plan(value)
+            assertEquals("PRESERVE_TYPED_SEARCH", result.action)
+            assertEquals("ACCEPTANCE_NOT_BOUND_TO_CURRENT_INPUT", result.reason)
+            assertFalse(result.acceptance)
+        }
+    }
+
+    @Test fun placeholderAttemptIdentitiesFailClosed() {
+        for (value in listOf<String?>(
+            null,
+            "0".repeat(64),
+            "ab".repeat(32),
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        )) {
+            val result = NativeCompanionTextEntryPolicy.plan(
+                facts(companionInputAttemptId = value)
+            )
+            assertEquals("INVALID_OR_INCOMPLETE_FACTS", result.reason)
+            assertFalse(result.acceptance)
+        }
     }
 
     @Test fun unknownOrUnavailableRoutePreservesTypedSearch() {
@@ -101,9 +145,12 @@ class NativeCompanionTextEntryPolicyTest {
             facts(searchSurfaceActive = null),
             facts(typedSearchFocused = null),
             facts(explicitCompanionInputGesture = null),
+            facts(companionInputAttemptId = null),
             facts(sensitiveInput = null),
             facts(deliveryConfirmedInStremio = null),
+            facts(deliveryConfirmedInStremio = true, deliveryAttemptId = null),
             facts(resultsRemainInStremio = null),
+            facts(resultsRemainInStremio = true, resultsAttemptId = null),
             facts(companionRoute = null),
             facts(companionSessionIdentity = null)
         )

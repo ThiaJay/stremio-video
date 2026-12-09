@@ -10,9 +10,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NativeCompanionAcceptanceReceiptAdapterTest {
-    private val source = "a".repeat(64)
-    private val device = "c".repeat(64)
-    private val evaluatedAt = "2026-11-03T04:00:00Z"
+    private val source = "41cf6794ba4200b839c53531555f0f3998df4cbb01a4d5cb0b94e3ca5e23947d"
+    private val executor = "8fba13dab71d6fdd8a9b9db1f06e81315dfbfd69167b6097f724604db3c91cdf"
+    private val device = "263a4dbe41488fb87214b0032339dbb9f0c8da14c16dfcf13084bf3c2552eca5"
+    private val attempt = "c7ce66d0fb14e3c2d4d920918cc6cc7e488668b08dddeb7b85e44de3b9f3eb01"
+    private val evaluatedAt = "2026-11-03T04:00:00.000Z"
 
     @Test fun exactClosedMapAdaptsAndValidatesWithoutQueryProjection() {
         val raw = wire()
@@ -39,7 +41,7 @@ class NativeCompanionAcceptanceReceiptAdapterTest {
             evaluatedAt
         )
         assertFalse(decision.validation.accepted)
-        assertEquals("SOURCE_BINDING_NOT_VERIFIED", decision.validation.reason)
+        assertEquals("EXPECTED_SOURCE_AUTHORITY_INVALID", decision.validation.reason)
         assertEquals("PRESERVE_TYPED_SEARCH", decision.plan.action)
     }
 
@@ -86,12 +88,12 @@ class NativeCompanionAcceptanceReceiptAdapterTest {
     }
 
     @Test fun integralSchemaNumbersRemainTypedForContractValidation() {
-        for (one in listOf<Any>(1.toByte(), 1.toShort(), 1, 1L)) {
+        for (three in listOf<Any>(3.toByte(), 3.toShort(), 3, 3L)) {
             val adapted = NativeCompanionAcceptanceReceiptAdapter.adapt(
-                wire().apply { this["schemaVersion"] = one }
+                wire().apply { this["schemaVersion"] = three }
             )
             assertTrue(adapted.accepted)
-            assertEquals(1, adapted.receipt?.schemaVersion)
+            assertEquals(3, adapted.receipt?.schemaVersion)
         }
         assertEquals(
             "UNSUPPORTED_RECEIPT_CONTRACT",
@@ -107,7 +109,7 @@ class NativeCompanionAcceptanceReceiptAdapterTest {
         val invalid = listOf(
             wire().apply { this["expectedText"] = "x".repeat(161) },
             wire().apply { this["deviceModel"] = "AFTKRT\nother" },
-            wire().apply { this["observedAt"] = "x".repeat(161) }
+            wire().apply { this["observationStartedAt"] = "x".repeat(161) }
         )
         for (value in invalid) {
             assertEquals(
@@ -207,10 +209,12 @@ class NativeCompanionAcceptanceReceiptAdapterTest {
     }
 
     private fun expected(
-        executorSourceSha256: String? = "b".repeat(64)
+        executorSourceSha256: String? = executor,
+        companionInputAttemptId: String? = attempt
     ) = ExpectedCompanionAcceptance(
         contractSourceSha256 = source,
         executorSourceSha256 = executorSourceSha256,
+        companionInputAttemptId = companionInputAttemptId,
         deviceIdentityDigest = device,
         deviceModel = "AFTKRT",
         appPackage = "com.stremio.one",
@@ -219,18 +223,20 @@ class NativeCompanionAcceptanceReceiptAdapterTest {
     )
 
     private fun wire() = linkedMapOf<String, Any?>(
-        "schemaVersion" to 1L,
+        "schemaVersion" to 3L,
         "contractId" to NativeCompanionAcceptanceReceipt.CONTRACT_ID,
         "contractSourceSha256" to source,
-        "executorSourceSha256" to "b".repeat(64),
+        "executorSourceSha256" to executor,
         "executorReviewed" to true,
+        "companionInputAttemptId" to attempt,
         "deviceIdentityDigest" to device,
         "deviceModel" to "AFTKRT",
         "deviceIdentityStatus" to NativeCompanionTextEntryPolicy.VERIFIED_CURRENT_DEVICE,
         "appPackage" to "com.stremio.one",
         "appVersion" to "1.11.2",
         "route" to NativeCompanionTextEntryPolicy.VERIFIED_OFFICIAL_FIRE_TV_APP,
-        "observedAt" to "2026-11-03T03:55:00Z",
+        "observationStartedAt" to "2026-11-03T03:54:00.000Z",
+        "observationCompletedAt" to "2026-11-03T03:55:00.000Z",
         "explicitCompanionInputGesture" to true,
         "searchSurfaceBefore" to "stremio",
         "typedSearchFocused" to true,

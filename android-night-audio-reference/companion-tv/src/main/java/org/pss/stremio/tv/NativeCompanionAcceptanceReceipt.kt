@@ -1,6 +1,7 @@
 package org.pss.stremio.tv
 
 import java.time.Instant
+import java.time.format.DateTimeFormatterBuilder
 import java.security.MessageDigest
 
 /**
@@ -15,13 +16,15 @@ data class CompanionAcceptanceReceipt(
     val contractSourceSha256: String?,
     val executorSourceSha256: String?,
     val executorReviewed: Boolean?,
+    val companionInputAttemptId: String?,
     val deviceIdentityDigest: String?,
     val deviceModel: String?,
     val deviceIdentityStatus: String?,
     val appPackage: String?,
     val appVersion: String?,
     val route: String?,
-    val observedAt: String?,
+    val observationStartedAt: String?,
+    val observationCompletedAt: String?,
     val explicitCompanionInputGesture: Boolean?,
     val searchSurfaceBefore: String?,
     val typedSearchFocused: Boolean?,
@@ -41,6 +44,7 @@ data class CompanionAcceptanceReceipt(
 data class ExpectedCompanionAcceptance(
     val contractSourceSha256: String?,
     val executorSourceSha256: String?,
+    val companionInputAttemptId: String?,
     val deviceIdentityDigest: String?,
     val deviceModel: String?,
     val appPackage: String?,
@@ -56,7 +60,8 @@ data class CompanionAcceptanceValidation(
     val deviceIdentityDigest: String? = null,
     val appPackage: String? = null,
     val appVersion: String? = null,
-    val observedAt: String? = null
+    val observationStartedAt: String? = null,
+    val observationCompletedAt: String? = null
 )
 
 data class CompanionAcceptanceDecision(
@@ -69,8 +74,8 @@ object NativeCompanionAcceptanceReceipt {
     const val OFFICIAL_STREMIO_PACKAGE = "com.stremio.one"
     private const val MAX_TEXT_LENGTH = 160
     private const val MAX_AGE_MILLIS = 10 * 60 * 1000L
+    private const val MAX_OBSERVATION_DURATION_MILLIS = 10 * 60 * 1000L
     private const val MAX_FUTURE_SKEW_MILLIS = 30 * 1000L
-    private val sha256 = Regex("^[a-f0-9]{64}$")
 
     fun validate(
         receipt: CompanionAcceptanceReceipt?,
@@ -80,7 +85,7 @@ object NativeCompanionAcceptanceReceipt {
         if (receipt == null || expected == null || evaluatedAt == null) {
             return reject("INVALID_INPUT")
         }
-        if (receipt.schemaVersion != 1 || receipt.contractId != CONTRACT_ID) {
+        if (receipt.schemaVersion != 3 || receipt.contractId != CONTRACT_ID) {
             return reject("UNSUPPORTED_RECEIPT_CONTRACT")
         }
         if (!isSha256(receipt.contractSourceSha256) ||
@@ -93,7 +98,14 @@ object NativeCompanionAcceptanceReceipt {
         ) {
             return reject("SOURCE_BINDING_NOT_VERIFIED")
         }
+        if (!isSha256(receipt.companionInputAttemptId) ||
+            !isSha256(expected.companionInputAttemptId) ||
+            receipt.companionInputAttemptId != expected.companionInputAttemptId
+        ) {
+            return reject("ATTEMPT_BINDING_NOT_VERIFIED")
+        }
         if (!isSha256(receipt.deviceIdentityDigest) ||
+            !isSha256(expected.deviceIdentityDigest) ||
             receipt.deviceIdentityDigest != expected.deviceIdentityDigest ||
             !exactIdentifier(receipt.deviceModel) ||
             !exactIdentifier(expected.deviceModel) ||
@@ -115,16 +127,22 @@ object NativeCompanionAcceptanceReceipt {
             return reject("APP_OR_ROUTE_MISMATCH")
         }
 
-        val observedMillis = parseMillis(receipt.observedAt)
-            ?: return reject("STALE_OR_INVALID_OBSERVATION_TIME")
-        val evaluatedMillis = parseMillis(evaluatedAt)
-            ?: return reject("STALE_OR_INVALID_OBSERVATION_TIME")
+        val startedMillis = parseCanonicalMillis(receipt.observationStartedAt)
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
+        val completedMillis = parseCanonicalMillis(receipt.observationCompletedAt)
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
+        val evaluatedMillis = parseCanonicalMillis(evaluatedAt)
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
         val latestAllowed = safeAdd(evaluatedMillis, MAX_FUTURE_SKEW_MILLIS)
-            ?: return reject("STALE_OR_INVALID_OBSERVATION_TIME")
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
         val earliestAllowed = safeAdd(evaluatedMillis, -MAX_AGE_MILLIS)
-            ?: return reject("STALE_OR_INVALID_OBSERVATION_TIME")
-        if (observedMillis > latestAllowed || observedMillis < earliestAllowed) {
-            return reject("STALE_OR_INVALID_OBSERVATION_TIME")
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
+        val latestCompletion = safeAdd(startedMillis, MAX_OBSERVATION_DURATION_MILLIS)
+            ?: return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
+        if (completedMillis <= startedMillis || completedMillis > latestCompletion ||
+            completedMillis > latestAllowed || completedMillis < earliestAllowed
+        ) {
+            return reject("STALE_OR_INVALID_OBSERVATION_INTERVAL")
         }
 
         if (receipt.explicitCompanionInputGesture != true ||
@@ -163,7 +181,8 @@ object NativeCompanionAcceptanceReceipt {
             deviceIdentityDigest = receipt.deviceIdentityDigest,
             appPackage = receipt.appPackage,
             appVersion = receipt.appVersion,
-            observedAt = receipt.observedAt
+            observationStartedAt = receipt.observationStartedAt,
+            observationCompletedAt = receipt.observationCompletedAt
         )
     }
 
@@ -189,27 +208,27 @@ object NativeCompanionAcceptanceReceipt {
         }
         return CompanionAcceptanceDecision(
             validation,
-            NativeCompanionTextEntryPolicy.plan(
-                CompanionTextEntryFacts(
-                    searchSurfaceActive = true,
-                    typedSearchFocused = true,
-                    explicitCompanionInputGesture = true,
-                    sensitiveInput = false,
-                    deliveryConfirmedInStremio = true,
-                    resultsRemainInStremio = true,
-                    companionRoute = NativeCompanionTextEntryPolicy.VERIFIED_OFFICIAL_FIRE_TV_APP,
-                    companionSessionIdentity = NativeCompanionTextEntryPolicy.VERIFIED_CURRENT_DEVICE
-                )
+            CompanionTextEntryPlan(
+                action = "ACCEPT_COMPANION_TEXT_ENTRY",
+                reason = "SOURCE_BOUND_ACCEPTANCE_RECEIPT_ACCEPTED",
+                acceptance = true
             )
         )
     }
 
-    private fun isSha256(value: String?) = value != null && sha256.matches(value)
+    private fun isSha256(value: String?) =
+        NativeCompanionTextEntryPolicy.validAttemptId(value)
 
     internal fun hasExpectedSourceAuthority(expected: ExpectedCompanionAcceptance?) =
         expected != null &&
             isSha256(expected.contractSourceSha256) &&
-            isSha256(expected.executorSourceSha256)
+            isSha256(expected.executorSourceSha256) &&
+            isSha256(expected.companionInputAttemptId) &&
+            isSha256(expected.deviceIdentityDigest) &&
+            isSha256(expected.expectedTextSha256) &&
+            exactIdentifier(expected.deviceModel) &&
+            expected.appPackage == OFFICIAL_STREMIO_PACKAGE &&
+            exactIdentifier(expected.appVersion)
 
     private fun exactText(value: String?) = value != null &&
         value.isNotEmpty() &&
@@ -247,11 +266,16 @@ object NativeCompanionAcceptanceReceipt {
         return true
     }
 
-    private fun exactIdentifier(value: String?) = exactText(value) &&
-        value!!.none { it.isISOControl() }
+    private fun exactIdentifier(value: String?) = exactText(value)
 
-    private fun parseMillis(value: String?): Long? = try {
-        value?.let { Instant.parse(it).toEpochMilli() }
+    private val canonicalInstantFormatter =
+        DateTimeFormatterBuilder().appendInstant(3).toFormatter()
+
+    internal fun parseCanonicalMillis(value: String?): Long? = try {
+        value?.let {
+            val parsed = Instant.parse(it)
+            if (canonicalInstantFormatter.format(parsed) == it) parsed.toEpochMilli() else null
+        }
     } catch (_: RuntimeException) {
         null
     }
