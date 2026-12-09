@@ -7,6 +7,13 @@ const val MAX_STORY_ITEMS = 10_000
 private const val MAX_STABLE_ID_LENGTH = 240
 private const val MAX_RELEASED_AT_LENGTH = 64
 
+/** Shared canonical-account admission bounds retained for all Android title-action owners. */
+object CanonicalWatchedBounds {
+    const val MAX_CANONICAL_EPISODES = 10_000
+    const val MAX_STABLE_ID_LENGTH = 240
+    const val MAX_RELEASED_AT_LENGTH = 64
+}
+
 /**
  * Native Android TV integration boundary for the existing fork Stremio Core contracts.
  * This code has no Android or network dependencies and never contacts a Stremio account.

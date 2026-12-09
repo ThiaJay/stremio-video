@@ -117,7 +117,7 @@ ANDROID_TITLE_WATCHED_SCREEN_OWNERS=ROOT/'src/main/java/org/thiajay/stremiotvcom
 CANONICAL_WATCHED_ACCOUNT_ADAPTER=ROOT/'src/main/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapter.kt'
 CANONICAL_WATCHED_ACCOUNT_ADAPTER_TEST=ROOT/'src/test/java/org/pss/stremio/tv/SessionBoundCanonicalWatchedAccountAdapterTest.kt'
 BUILD=ROOT/'build.gradle'
-CHECKSUM='52289256342baf8bf1deb3f9e07353d447ffba6348d45d29dd65cc19b8b99757'
+CHECKSUM='c055b2d9f77a267d47d0d8acee64f33e8d8a4dda35448e21a851a0c0f8f82af9'
 
 manifest=ET.parse(MANIFEST).getroot()
 fail=[]
@@ -218,7 +218,9 @@ if ('private fun validStableId(value: String): Boolean' not in bridge_text or
     'control-character Story Order identity fails closed' not in
         BRIDGE_LEGACY_TEST.read_text()):
     fail.append('series_watched_stable_id_control_boundary_missing')
-if ('const val MAX_STORY_ITEMS = 10_000' not in bridge_text or
+if ('object CanonicalWatchedBounds' not in bridge_text or
+    'const val MAX_CANONICAL_EPISODES = 10_000' not in bridge_text or
+    'const val MAX_STORY_ITEMS = 10_000' not in bridge_text or
     'private const val MAX_STABLE_ID_LENGTH = 240' not in bridge_text or
     'private const val MAX_RELEASED_AT_LENGTH = 64' not in bridge_text or
     's.videos.size > MAX_STORY_ITEMS' not in bridge_text or
