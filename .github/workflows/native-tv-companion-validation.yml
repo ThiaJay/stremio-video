@@ -739,9 +739,22 @@ jobs:
             exit 1
           fi
           adb shell getprop ro.build.version.sdk | grep -Fx '30'
-          gradle -p android-night-audio-reference \
-            :companion-tv:connectedDebugAndroidTest \
-            --no-daemon --stacktrace
+          run_connected_tests() {
+            gradle -p android-night-audio-reference \
+              :companion-tv:connectedDebugAndroidTest \
+              --no-daemon --stacktrace 2>&1 | tee /tmp/companion-connected-gradle.log
+          }
+          if ! run_connected_tests; then
+            first_status=${PIPESTATUS[0]}
+            if grep -Eq 'Received status code 429|Too Many Requests' /tmp/companion-connected-gradle.log; then
+              echo 'Dependency service returned HTTP 429; retrying this exact connected-test command once after 30 seconds.'
+              sleep 30
+              : > /tmp/companion-connected-gradle.log
+              run_connected_tests
+            else
+              exit "$first_status"
+            fi
+          fi
       - name: Require API 30 subtitle, title-action, Story Order and typed-entry tests with retained boundaries
         shell: bash
         run: |
