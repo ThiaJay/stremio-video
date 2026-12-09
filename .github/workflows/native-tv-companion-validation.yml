@@ -744,8 +744,11 @@ jobs:
               :companion-tv:connectedDebugAndroidTest \
               --no-daemon --stacktrace 2>&1 | tee /tmp/companion-connected-gradle.log
           }
-          if ! run_connected_tests; then
-            first_status=${PIPESTATUS[0]}
+          set +e
+          run_connected_tests
+          first_status=$?
+          set -e
+          if (( first_status != 0 )); then
             if grep -Eq 'Received status code 429|Too Many Requests' /tmp/companion-connected-gradle.log; then
               echo 'Dependency service returned HTTP 429; retrying this exact connected-test command once after 30 seconds.'
               sleep 30
